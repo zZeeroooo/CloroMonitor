@@ -4,24 +4,25 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cloromonitor.data.local.AppDatabase
+import com.example.cloromonitor.data.model.EstadoCloro
 import com.example.cloromonitor.data.model.PuntoMedicion
 import com.example.cloromonitor.data.repository.PuntoRepository
+import com.example.cloromonitor.util.NotificacionHelper
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.example.cloromonitor.data.model.EstadoCloro
-import com.example.cloromonitor.util.NotificacionHelper
 
-class MainViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val repositorio = PuntoRepository(
-        AppDatabase.getInstance(application).puntoDao()
-    )
+class MainViewModel @JvmOverloads constructor(
+    application: Application,
+    private val repositorio: PuntoRepository = PuntoRepository(AppDatabase.getInstance(application).puntoDao())
+) : AndroidViewModel(application) {
 
     // Todas las mediciones guardadas (historial)
     val historial: StateFlow<List<PuntoMedicion>> = repositorio.puntos
@@ -34,9 +35,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .sortedWith(compareBy({ it.granja }, { it.punto }))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _isSyncing = MutableStateFlow(false)
+    val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+
+    private val _syncMessage = MutableStateFlow<String?>(null)
+    val syncMessage: StateFlow<String?> = _syncMessage.asStateFlow()
+
     init {
         viewModelScope.launch {
             repositorio.cargarDatosInicialesSiHaceFalta()
+        }
+    }
+
+    fun sincronizarConServidor() {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            _syncMessage.value = "Sincronizando..."
+            val result = repositorio.sincronizarConRemoto()
+            if (result.isSuccess) {
+                _syncMessage.value = "Sincronización exitosa con API REST"
+            } else {
+                _syncMessage.value = "Modo offline (Sin conexión con API REST)"
+            }
+            _isSyncing.value = false
         }
     }
 

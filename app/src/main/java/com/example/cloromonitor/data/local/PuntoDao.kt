@@ -2,6 +2,7 @@ package com.example.cloromonitor.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.example.cloromonitor.data.model.PuntoMedicion
 import kotlinx.coroutines.flow.Flow
@@ -15,9 +16,12 @@ interface PuntoDao {
     @Query("SELECT COUNT(*) FROM puntos")
     suspend fun contar(): Int
 
-    @Insert
-    suspend fun insertar(punto: PuntoMedicion)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertar(punto: PuntoMedicion): Long
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarTodos(puntos: List<PuntoMedicion>)
+
+    @Query("DELETE FROM puntos")
+    suspend fun vaciar()
 }

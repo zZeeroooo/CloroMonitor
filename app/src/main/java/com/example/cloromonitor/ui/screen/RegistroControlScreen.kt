@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cloromonitor.R
+import com.example.cloromonitor.data.model.ControlErrores
+import com.example.cloromonitor.data.model.ControlUiState
+import com.example.cloromonitor.data.model.PuntoMedicion
 import com.example.cloromonitor.ui.viewmodel.ControlViewModel
 import com.example.cloromonitor.ui.viewmodel.MainViewModel
 import com.example.cloromonitor.util.UbicacionHelper
@@ -47,7 +50,6 @@ fun RegistroControlScreen(
     val puntos by mainViewModel.puntos.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Permiso de notificaciones
     val lanzadorPermiso = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
@@ -62,7 +64,6 @@ fun RegistroControlScreen(
         }
     }
 
-    // Ubicación GPS: guardamos el id del texto del mensaje, no el texto
     var mensajeUbicacion by remember { mutableStateOf<Int?>(null) }
 
     val obtenerUbicacion = {
@@ -86,6 +87,62 @@ fun RegistroControlScreen(
         }
     }
 
+    RegistroControlScreenContent(
+        estado = estado,
+        errores = errores,
+        puntos = puntos,
+        mensajeUbicacion = mensajeUbicacion,
+        onPuntoChange = controlViewModel::onPuntoChange,
+        onNivelCloroChange = controlViewModel::onNivelCloroChange,
+        onAccionCorrectivaChange = controlViewModel::onAccionCorrectivaChange,
+        onObservacionChange = controlViewModel::onObservacionChange,
+        onSolicitarUbicacion = {
+            val permitido = ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+            if (permitido) {
+                obtenerUbicacion()
+            } else {
+                lanzadorUbicacion.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            }
+        },
+        onSubmit = {
+            if (controlViewModel.validarFormulario()) {
+                mainViewModel.registrarControl(
+                    estado.punto,
+                    estado.nivelCloro,
+                    estado.accionCorrectiva,
+                    estado.observacion,
+                    estado.latitud,
+                    estado.longitud
+                )
+                onRegistrar()
+            }
+        }
+    )
+}
+
+@Composable
+fun RegistroControlScreenContent(
+    estado: ControlUiState,
+    errores: ControlErrores,
+    puntos: List<PuntoMedicion>,
+    mensajeUbicacion: Int?,
+    onPuntoChange: (String) -> Unit,
+    onNivelCloroChange: (String) -> Unit,
+    onAccionCorrectivaChange: (Boolean) -> Unit,
+    onObservacionChange: (String) -> Unit,
+    onSolicitarUbicacion: () -> Unit,
+    onSubmit: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -107,12 +164,12 @@ fun RegistroControlScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { controlViewModel.onPuntoChange(nombre) },
+                    .clickable { onPuntoChange(nombre) },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RadioButton(
                     selected = estado.punto == nombre,
-                    onClick = { controlViewModel.onPuntoChange(nombre) }
+                    onClick = { onPuntoChange(nombre) }
                 )
                 Text(text = nombre)
             }
@@ -137,7 +194,7 @@ fun RegistroControlScreen(
 
         OutlinedTextField(
             value = estado.nivelCloro,
-            onValueChange = controlViewModel::onNivelCloroChange,
+            onValueChange = onNivelCloroChange,
             label = { Text(stringResource(R.string.registro_nivel)) },
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.WaterDrop, contentDescription = null) },
@@ -159,14 +216,12 @@ fun RegistroControlScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    controlViewModel.onAccionCorrectivaChange(!estado.accionCorrectiva)
-                },
+                .clickable { onAccionCorrectivaChange(!estado.accionCorrectiva) },
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(
                 checked = estado.accionCorrectiva,
-                onCheckedChange = controlViewModel::onAccionCorrectivaChange
+                onCheckedChange = onAccionCorrectivaChange
             )
             Text(text = stringResource(R.string.registro_accion))
         }
@@ -174,7 +229,7 @@ fun RegistroControlScreen(
         AnimatedVisibility(visible = estado.accionCorrectiva) {
             OutlinedTextField(
                 value = estado.observacion,
-                onValueChange = controlViewModel::onObservacionChange,
+                onValueChange = onObservacionChange,
                 label = { Text(stringResource(R.string.registro_observacion)) },
                 minLines = 3,
                 leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
@@ -196,25 +251,7 @@ fun RegistroControlScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedButton(
-            onClick = {
-                val permitido =
-                    ContextCompat.checkSelfPermission(
-                        context, Manifest.permission.ACCESS_FINE_LOCATION
-                    ) == PackageManager.PERMISSION_GRANTED ||
-                            ContextCompat.checkSelfPermission(
-                                context, Manifest.permission.ACCESS_COARSE_LOCATION
-                            ) == PackageManager.PERMISSION_GRANTED
-                if (permitido) {
-                    obtenerUbicacion()
-                } else {
-                    lanzadorUbicacion.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
-                    )
-                }
-            },
+            onClick = onSolicitarUbicacion,
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Default.LocationOn, contentDescription = null)
@@ -237,19 +274,7 @@ fun RegistroControlScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-            onClick = {
-                if (controlViewModel.validarFormulario()) {
-                    mainViewModel.registrarControl(
-                        estado.punto,
-                        estado.nivelCloro,
-                        estado.accionCorrectiva,
-                        estado.observacion,
-                        estado.latitud,
-                        estado.longitud
-                    )
-                    onRegistrar()
-                }
-            },
+            onClick = onSubmit,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.registro_registrar))

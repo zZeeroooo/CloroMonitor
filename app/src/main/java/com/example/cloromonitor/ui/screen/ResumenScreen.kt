@@ -2,6 +2,8 @@ package com.example.cloromonitor.ui.screen
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +25,9 @@ import com.example.cloromonitor.ui.viewmodel.MainViewModel
 @Preview(name = "Grande", widthDp = 700, heightDp = 800)
 fun ResumenScreen(viewModel: MainViewModel = viewModel()) {
     val puntos by viewModel.puntos.collectAsStateWithLifecycle()
+    val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
+    val syncMessage by viewModel.syncMessage.collectAsStateWithLifecycle()
+
     val normales = puntos.count { it.estado == EstadoCloro.NORMAL }
     val advertencia = puntos.count { it.estado == EstadoCloro.ADVERTENCIA }
     val criticos = puntos.count { it.estado == EstadoCloro.CRITICO }
@@ -36,6 +41,12 @@ fun ResumenScreen(viewModel: MainViewModel = viewModel()) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Encabezado()
+                Spacer(modifier = Modifier.height(8.dp))
+                SincronizacionChip(
+                    isSyncing = isSyncing,
+                    syncMessage = syncMessage,
+                    onSincronizar = { viewModel.sincronizarConServidor() }
+                )
                 Spacer(modifier = Modifier.height(16.dp))
                 Tarjetas(normales, advertencia, criticos)
             }
@@ -51,6 +62,12 @@ fun ResumenScreen(viewModel: MainViewModel = viewModel()) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Encabezado()
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SincronizacionChip(
+                        isSyncing = isSyncing,
+                        syncMessage = syncMessage,
+                        onSincronizar = { viewModel.sincronizarConServidor() }
+                    )
                 }
                 Spacer(modifier = Modifier.width(32.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -62,13 +79,49 @@ fun ResumenScreen(viewModel: MainViewModel = viewModel()) {
 }
 
 @Composable
+private fun SincronizacionChip(
+    isSyncing: Boolean,
+    syncMessage: String?,
+    onSincronizar: () -> Unit
+) {
+    AssistChip(
+        onClick = onSincronizar,
+        enabled = !isSyncing,
+        label = {
+            Text(
+                text = when {
+                    isSyncing -> "Sincronizando API..."
+                    syncMessage != null -> syncMessage
+                    else -> "Sincronizar API REST"
+                },
+                style = MaterialTheme.typography.labelMedium
+            )
+        },
+        leadingIcon = {
+            if (isSyncing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = "Sincronizar API",
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    )
+}
+
+@Composable
 private fun Encabezado() {
     Image(
         painter = painterResource(id = R.drawable.logo_cloro),
         contentDescription = stringResource(R.string.resumen_logo),
-        modifier = Modifier.size(120.dp)
+        modifier = Modifier.size(110.dp)
     )
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(6.dp))
     Text(
         text = stringResource(R.string.resumen_titulo),
         style = MaterialTheme.typography.headlineMedium

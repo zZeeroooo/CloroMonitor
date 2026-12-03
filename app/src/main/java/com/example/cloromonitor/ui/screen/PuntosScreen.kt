@@ -15,12 +15,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cloromonitor.R
 import com.example.cloromonitor.data.model.EstadoCloro
+import com.example.cloromonitor.data.model.PuntoMedicion
 import com.example.cloromonitor.ui.viewmodel.MainViewModel
 
 @Composable
 fun PuntosScreen(viewModel: MainViewModel) {
     val puntos by viewModel.puntos.collectAsStateWithLifecycle()
+    PuntosScreenContent(puntos = puntos)
+}
 
+@Composable
+fun PuntosScreenContent(puntos: List<PuntoMedicion>) {
     Column(
         modifier = Modifier
             .fillMaxSize()
