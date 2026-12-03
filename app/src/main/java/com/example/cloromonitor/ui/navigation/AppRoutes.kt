@@ -12,4 +12,8 @@ object AppRoutes {
     const val HISTORIAL = "historial"
 
     const val NUEVO_PUNTO = "nuevo_punto"
+
+    const val PUBLICACIONES = "publicaciones"
+
+    const val USUARIOS = "usuarios"
 }

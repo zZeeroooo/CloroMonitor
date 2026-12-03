@@ -47,6 +47,14 @@ import com.example.cloromonitor.ui.viewmodel.ControlViewModel
 import com.example.cloromonitor.ui.viewmodel.MainViewModel
 import com.example.cloromonitor.ui.viewmodel.NuevoPuntoViewModel
 import kotlinx.coroutines.launch
+import com.example.cloromonitor.data.repository.PostRepository
+import com.example.cloromonitor.ui.viewmodel.PostViewModel
+import com.example.cloromonitor.ui.viewmodel.PostViewModelFactory
+import com.example.cloromonitor.ui.screen.PostScreen
+import com.example.cloromonitor.ui.screen.UserScreen
+import com.example.cloromonitor.ui.viewmodel.UserViewModel
+import com.example.cloromonitor.ui.viewmodel.UserViewModelFactory
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +63,13 @@ fun AppNavigation() {
     val viewModel: MainViewModel = viewModel()
     val controlViewModel: ControlViewModel = viewModel()
     val nuevoPuntoViewModel: NuevoPuntoViewModel = viewModel()
+
+    val postViewModel: PostViewModel = viewModel(
+        factory = PostViewModelFactory(PostRepository())
+    )
+    val userViewModel: UserViewModel = viewModel(
+        factory = UserViewModelFactory(PostRepository())
+    )
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -70,6 +85,8 @@ fun AppNavigation() {
         AppRoutes.CONTROL_RESUMEN -> "Control registrado"
         AppRoutes.HISTORIAL -> "Historial de mediciones"
         AppRoutes.NUEVO_PUNTO -> "Agregar punto"
+        AppRoutes.PUBLICACIONES -> "Publicaciones de la API"
+        AppRoutes.USUARIOS -> "Usuarios de la API"
         else -> "CloroMonitor"
     }
 
@@ -138,6 +155,24 @@ fun AppNavigation() {
                     },
                     icon = { Icon(Icons.Default.AddLocation, contentDescription = null) },
                     label = { Text("Agregar punto") }
+                )
+                NavigationDrawerItem(
+                    selected = currentRoute == AppRoutes.PUBLICACIONES,
+                    onClick = {
+                        irA(AppRoutes.PUBLICACIONES)
+                        scope.launch { drawerState.close() }
+                    },
+                    icon = { Icon(Icons.Default.Menu, contentDescription = null) },
+                    label = { Text("Publicaciones") }
+                )
+                NavigationDrawerItem(
+                    selected = currentRoute == AppRoutes.USUARIOS,
+                    onClick = {
+                        irA(AppRoutes.USUARIOS)
+                        scope.launch { drawerState.close() }
+                    },
+                    icon = { Icon(Icons.Default.Menu, contentDescription = null) },
+                    label = { Text("Usuarios") }
                 )
             }
         }
@@ -210,6 +245,18 @@ fun AppNavigation() {
                         nuevoPuntoViewModel = nuevoPuntoViewModel,
                         mainViewModel = viewModel,
                         onGuardado = { irA(AppRoutes.PUNTOS) }
+                    )
+                }
+                composable(AppRoutes.PUBLICACIONES) {
+                    PostScreen(viewModel = postViewModel)
+                }
+                composable(AppRoutes.USUARIOS) {
+                    val state by userViewModel.uiState.collectAsStateWithLifecycle()
+
+                    UserScreen(
+                        state = state,
+                        onSearch = userViewModel::searchUsers,
+                        onReload = userViewModel::loadUsers
                     )
                 }
             }
