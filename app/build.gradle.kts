@@ -48,6 +48,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)
+
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -63,22 +64,25 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
+
     // JUnit 5
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter-api")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
 
-// Kotest: aserciones
+    // Kotest: aserciones
     testImplementation("io.kotest:kotest-assertions-core:6.2.7")
 
-// MockK: dependencias simuladas
+    // MockK: dependencias simuladas
     testImplementation("io.mockk:mockk:1.14.12")
 
-// Pruebas de corrutinas
+    // Pruebas de corrutinas
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 
-// Pruebas instrumentadas
+    // Pruebas instrumentadas
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+
+    // Pruebas de integración con MockWebServer
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }

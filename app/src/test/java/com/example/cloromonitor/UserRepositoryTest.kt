@@ -1,7 +1,7 @@
 package com.example.cloromonitor
 
 import com.example.cloromonitor.data.model.User
-import com.example.cloromonitor.data.remote.ApiService
+import com.example.cloromonitor.data.remote.JsonPlaceholderApiService
 import com.example.cloromonitor.data.repository.PostRepository
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 
 class UserRepositoryTest {
 
-    private val api = mockk<ApiService>()
+    private val api = mockk<JsonPlaceholderApiService>()
 
     private val repository = PostRepository(api)
 

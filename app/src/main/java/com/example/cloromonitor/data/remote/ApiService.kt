@@ -1,20 +1,14 @@
-
 package com.example.cloromonitor.data.remote
 
-import com.example.cloromonitor.data.model.Post
+import retrofit2.http.Body
 import retrofit2.http.GET
-import com.example.cloromonitor.data.model.User
+import retrofit2.http.POST
 
 interface ApiService {
 
-    @GET("posts")
-    suspend fun obtenerPosts(): List<Post>
+    @GET("api/mediciones")
+    suspend fun obtenerMediciones(): List<MedicionDto>
 
-    @GET("posts/{id}")
-    suspend fun obtenerPostPorId(
-        @retrofit2.http.Path("id") id: Int
-    ): Post
-
-    @GET("users")
-    suspend fun obtenerUsuarios(): List<User>
+    @POST("api/mediciones")
+    suspend fun crearMedicion(@Body medicion: MedicionDto): MedicionDto
 }

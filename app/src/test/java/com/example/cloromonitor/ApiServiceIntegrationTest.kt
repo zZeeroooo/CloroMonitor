@@ -1,7 +1,7 @@
 
 package com.example.cloromonitor
 
-import com.example.cloromonitor.data.remote.ApiService
+import com.example.cloromonitor.data.remote.JsonPlaceholderApiService
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
@@ -46,7 +46,7 @@ class ApiServiceIntegrationTest {
                 .baseUrl(server.url("/"))
                 .addConverterFactory(GsonConverterFactory.create())
                 .build()
-                .create(ApiService::class.java)
+                .create(JsonPlaceholderApiService::class.java)
 
             val usuarios = api.obtenerUsuarios()
 
